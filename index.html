@@ -1,0 +1,1239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mr. Rocha’s English Class: Our Community</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap');
+        body { font-family: 'Nunito', sans-serif; background-color: #f0fdfa; color: #1e293b; }
+        .hide { display: none !important; }
+        .card-flip { transition: transform 0.6s; transform-style: preserve-3d; }
+        .card-flip.flipped { transform: rotateY(180deg); }
+        .card-front, .card-back { backface-visibility: hidden; position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
+        .card-back { transform: rotateY(180deg); }
+        
+        .puzzle-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 2px; width: 100%; max-width: 400px; margin: 0 auto; aspect-ratio: 1; }
+        .puzzle-piece { width: 100%; height: 100%; background-size: 400% 400%; cursor: pointer; transition: transform 0.2s, filter 0.2s; box-shadow: inset 0 0 0 1px rgba(0,0,0,0.1);}
+        .puzzle-piece:hover { filter: brightness(1.1); }
+        .puzzle-piece.selected-piece { transform: scale(0.95); border: 2px solid #3b82f6; z-index: 10; }
+
+        .ws-grid { display: grid; grid-template-columns: repeat(12, 1fr); gap: 2px; max-width: 500px; margin: 0 auto; }
+        .ws-cell { aspect-ratio: 1; display: flex; align-items: center; justify-content: center; font-weight: bold; background: white; border-radius: 4px; cursor: pointer; user-select: none; transition: all 0.2s; font-size: 1.1rem; box-shadow: 0 1px 2px rgba(0,0,0,0.05);}
+        .ws-cell:hover { background: #e0f2fe; }
+        .ws-cell.selected { background: #3b82f6; color: white; }
+        .ws-cell.found { background: #10b981; color: white; }
+        
+        .city-bg { background-image: linear-gradient(to bottom, rgba(240, 253, 250, 0.9), rgba(240, 253, 250, 1)), url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 100 100"><rect x="10" y="50" width="20" height="50" fill="%23cbd5e1"/><rect x="40" y="30" width="25" height="70" fill="%2394a3b8"/><rect x="75" y="60" width="15" height="40" fill="%23cbd5e1"/></svg>'); background-size: cover; background-position: bottom; }
+        
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #f1f1f1; }
+        ::-webkit-scrollbar-thumb { background: #94a3b8; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #64748b; }
+    </style>
+</head>
+<body class="city-bg min-h-screen flex flex-col">
+
+    <!-- Header & Progress -->
+    <header class="bg-white shadow-md sticky top-0 z-50">
+        <div class="max-w-5xl mx-auto px-4 py-3 flex flex-col md:flex-row justify-between items-center gap-4">
+            <h1 class="text-2xl font-extrabold text-blue-600 flex items-center gap-2">
+                <i class="fa-solid fa-city"></i> Mr. Rocha’s English Class: Our Community
+            </h1>
+            <div class="w-full md:w-64">
+                <div class="flex justify-between text-xs font-bold text-gray-500 mb-1">
+                    <span>Progress</span>
+                    <span id="progress-text">0%</span>
+                </div>
+                <div class="w-full bg-gray-200 rounded-full h-2.5">
+                    <div id="progress-bar" class="bg-blue-600 h-2.5 rounded-full transition-all duration-500" style="width: 0%"></div>
+                </div>
+            </div>
+            <button onclick="submitAll()" class="bg-emerald-500 hover:bg-emerald-600 text-white font-bold py-2 px-4 rounded-lg shadow transition-colors text-sm">
+                <i class="fa-solid fa-flag-checkered mr-1"></i> Submit Work
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-grow flex items-center justify-center p-4">
+        <div id="app-container" class="bg-white rounded-2xl shadow-xl p-6 md:p-10 w-full max-w-5xl relative overflow-hidden">
+            
+            <!-- Section 0: Intro -->
+            <section id="sec-0" class="activity-section text-center py-10">
+                <i class="fa-solid fa-school text-6xl text-blue-500 mb-4"></i>
+                <h2 class="text-3xl font-bold mb-6">Welcome to Our Community!</h2>
+                <div class="max-w-md mx-auto space-y-6 text-left">
+                    <div>
+                        <label class="block text-gray-700 font-bold mb-2">Student Name:</label>
+                        <input type="text" id="student-name" class="w-full border-2 border-gray-300 rounded-lg p-3 focus:border-blue-500 focus:ring-0 outline-none transition" placeholder="Type your full name...">
+                    </div>
+                    <div>
+                        <label class="block text-gray-700 font-bold mb-2">Date:</label>
+                        <input type="date" id="student-date" class="w-full border-2 border-gray-300 rounded-lg p-3 focus:border-blue-500 focus:ring-0 outline-none transition">
+                    </div>
+                </div>
+            </section>
+
+            <!-- Section 1: Listen & Repeat -->
+            <section id="sec-1" class="activity-section hide">
+                <div class="mb-6 border-b pb-4">
+                    <h2 class="text-2xl font-bold text-blue-800">Activity 1: Vocabulary</h2>
+                    <p class="text-gray-600">Look at the image, read the word, and repeat it out loud.</p>
+                </div>
+                <div class="flex flex-col items-center justify-center py-8">
+                    <img src="image1.jpg" alt="City Community" class="rounded-xl shadow-lg w-full mb-6 border-4 border-gray-100 object-contain max-h-[60vh]" onerror="this.onerror=null; this.src=getPlaceholder('City Community', 'image1.jpg');">
+                    <h3 class="text-4xl font-extrabold text-gray-800 mb-6 tracking-wide">COMMUNITY</h3>
+                    <button onclick="speakText('Community')" class="bg-blue-100 hover:bg-blue-200 text-blue-800 font-bold py-3 px-8 rounded-full text-xl shadow transition flex items-center gap-3">
+                        <i class="fa-solid fa-volume-high"></i> Listen & Repeat
+                    </button>
+                    <div class="mt-8">
+                        <button onclick="markAct1Complete()" id="btn-check-1" class="bg-green-500 hover:bg-green-600 text-white font-bold py-2 px-6 rounded-lg shadow transition">I completed this activity</button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Section 2: Spelling Carousel -->
+            <section id="sec-2" class="activity-section hide">
+                <div class="mb-6 border-b pb-4">
+                    <h2 class="text-2xl font-bold text-blue-800">Activity 2: Spelling</h2>
+                    <p class="text-gray-600">Look at the image and type the correct place in the community. Check your answers one by one.</p>
+                </div>
+                <div class="max-w-lg mx-auto bg-gray-50 rounded-xl p-6 shadow-inner text-center">
+                    <div class="flex justify-between items-center mb-4">
+                        <button onclick="act2Prev()" class="text-blue-500 hover:text-blue-700 bg-white shadow p-2 rounded-full"><i class="fa-solid fa-chevron-left"></i></button>
+                        <span id="act2-counter" class="font-bold text-gray-600">Word 1 of 23</span>
+                        <button onclick="act2Next()" class="text-blue-500 hover:text-blue-700 bg-white shadow p-2 rounded-full"><i class="fa-solid fa-chevron-right"></i></button>
+                    </div>
+                    
+                    <div id="act2-display" class="mb-6">
+                        <img id="act2-img" src="" class="rounded-lg shadow w-full h-64 object-contain mb-4 bg-white">
+                        <input type="text" id="act2-input" class="w-full text-center text-2xl border-b-4 border-blue-300 bg-transparent py-2 focus:outline-none focus:border-blue-600 font-bold" placeholder="Type here..." autocomplete="off">
+                    </div>
+                    
+                    <div id="act2-feedback" class="h-8 mb-4 font-bold text-lg"></div>
+                    
+                    <button id="act2-check-btn" onclick="checkAct2Word()" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-8 rounded-lg shadow w-full transition">Check Word</button>
+                </div>
+            </section>
+
+            <!-- Section 3: Memorama -->
+            <section id="sec-3" class="activity-section hide">
+                <div class="mb-6 border-b pb-4">
+                    <h2 class="text-2xl font-bold text-blue-800">Activity 3: Memory Game</h2>
+                    <p class="text-gray-600">Find the matching pairs of community places. Click cards to flip them.</p>
+                </div>
+                <div class="text-center mb-4 font-bold text-gray-700">Matches found: <span id="act3-score">0</span> / 10</div>
+                <div id="act3-grid" class="grid grid-cols-4 sm:grid-cols-5 gap-3 max-w-2xl mx-auto perspective-1000">
+                    <!-- Cards injected by JS -->
+                </div>
+            </section>
+
+            <!-- Section 4: Reading Comprehension -->
+            <section id="sec-4" class="activity-section hide">
+                <div class="mb-6 border-b pb-4">
+                    <h2 class="text-2xl font-bold text-blue-800">Activity 4: Reading</h2>
+                    <p class="text-gray-600">Read about William's new city and answer the multiple-choice questions.</p>
+                </div>
+                <div class="grid md:grid-cols-2 gap-8">
+                    <div class="bg-yellow-50 p-6 rounded-xl shadow-sm border border-yellow-200">
+                        <h3 class="text-xl font-bold mb-3 flex items-center gap-2"><i class="fa-solid fa-book-open text-yellow-600"></i> My New City</h3>
+                        <p class="text-gray-800 leading-relaxed text-lg font-medium" style="line-height: 1.8;">
+                            Hi, I am William. I just moved to a new city with my family. It is very big and busy! Our new house is near a large park. I can see trees from my bedroom window. Yesterday, we walked around our new community. We saw a modern library where I can read books. There is also a big supermarket to buy food. Next to the supermarket, there is a bakery. It smells like fresh bread! My dad showed me the bus stop so I can go to school. I really like my new city. There are many new places to discover, and I am excited to live here!
+                        </p>
+                    </div>
+                    <div id="act4-questions" class="space-y-6 overflow-y-auto max-h-[60vh] pr-2">
+                        <!-- Questions injected by JS -->
+                    </div>
+                </div>
+                <div class="mt-8 text-center">
+                    <button id="btn-check-4" onclick="checkAct4()" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-8 rounded-lg shadow transition text-lg">Check Reading Answers</button>
+                </div>
+            </section>
+
+            <!-- Section 5: Conversation Dropdown -->
+            <section id="sec-5" class="activity-section hide">
+                <div class="mb-6 border-b pb-4">
+                    <h2 class="text-2xl font-bold text-blue-800">Activity 5: Phone Conversation</h2>
+                    <p class="text-gray-600">William is talking to Bill. Select Bill's correct responses from the dropdown menus.</p>
+                </div>
+                <div class="flex justify-center mb-6">
+                    <img src="image1a.jpg" class="h-32 rounded-full shadow-lg border-4 border-blue-200" onerror="this.onerror=null; this.src=getPlaceholder('Phone Call', 'image1a.jpg');">
+                </div>
+                <div id="act5-conversation" class="max-w-2xl mx-auto space-y-4 bg-gray-50 p-6 rounded-xl shadow-inner">
+                    <!-- Lines injected by JS -->
+                </div>
+                <div class="mt-8 text-center">
+                    <button id="btn-check-5" onclick="checkAct5()" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-8 rounded-lg shadow transition text-lg">Check Conversation</button>
+                </div>
+            </section>
+
+            <!-- Section 6: Writing Sentences -->
+            <section id="sec-6" class="activity-section hide">
+                <div class="mb-6 border-b pb-4">
+                    <h2 class="text-2xl font-bold text-blue-800">Activity 6: Writing Sentences</h2>
+                    <p class="text-gray-600">Write a complete sentence for each place. (Use simple present tense).</p>
+                </div>
+                <div id="act6-container" class="space-y-8 max-w-3xl mx-auto">
+                    <!-- Inputs injected by JS -->
+                </div>
+                <div class="mt-8 text-center">
+                    <button id="btn-check-6" onclick="checkAct6()" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-8 rounded-lg shadow transition text-lg">Check Sentences</button>
+                </div>
+            </section>
+
+            <!-- Section 7: Scrambled Image -->
+            <section id="sec-7" class="activity-section hide">
+                <div class="mb-6 border-b pb-4">
+                    <h2 class="text-2xl font-bold text-blue-800">Activity 7: Image Puzzle</h2>
+                    <p class="text-gray-600">Click a piece, then click another to swap them. Put the image back together!</p>
+                </div>
+                <div class="text-center mb-4 flex justify-center items-center gap-6">
+                    <div class="text-xl font-bold text-gray-700"><i class="fa-solid fa-stopwatch text-blue-500"></i> Time: <span id="act7-timer">0</span>s</div>
+                    <button onclick="initPuzzle()" class="bg-amber-500 hover:bg-amber-600 text-white font-bold py-2 px-4 rounded shadow"><i class="fa-solid fa-rotate-right"></i> Do Again</button>
+                </div>
+                <div id="act7-puzzle" class="puzzle-grid bg-gray-200 p-1 rounded-lg shadow-xl">
+                    <!-- Pieces injected by JS -->
+                </div>
+                <div id="act7-success" class="text-center mt-6 text-2xl font-bold text-green-600 hide">
+                    <i class="fa-solid fa-circle-check"></i> Puzzle Solved!
+                </div>
+                <div class="mt-6 text-center">
+                     <button id="btn-check-7" onclick="checkAct7()" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-8 rounded-lg shadow transition">Register Score</button>
+                </div>
+            </section>
+
+            <!-- Section 8: Scrambled Sentences -->
+            <section id="sec-8" class="activity-section hide">
+                <div class="mb-6 border-b pb-4">
+                    <h2 class="text-2xl font-bold text-blue-800">Activity 8: Scrambled Sentences</h2>
+                    <p class="text-gray-600">Click the words in the correct order to make a sentence. Click the speaker to listen.</p>
+                </div>
+                <div id="act8-container" class="space-y-6 max-w-3xl mx-auto">
+                    <!-- Sentences injected by JS -->
+                </div>
+                <div class="mt-8 text-center">
+                    <button id="btn-check-8" onclick="checkAct8()" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-8 rounded-lg shadow transition text-lg">Check Sentences</button>
+                </div>
+            </section>
+
+            <!-- Section 9: Wordsearch -->
+            <section id="sec-9" class="activity-section hide">
+                <div class="mb-6 border-b pb-4">
+                    <h2 class="text-2xl font-bold text-blue-800">Activity 9: Animal Wordsearch</h2>
+                    <p class="text-gray-600">Find the 10 animals! Click the letters to highlight them. Words can go in any direction and share letters.</p>
+                </div>
+                <div class="flex flex-col md:flex-row gap-8 justify-center items-start">
+                    <div id="act9-grid" class="ws-grid bg-gray-800 p-1 rounded-lg shadow-lg w-full max-w-[400px]">
+                        <!-- Grid injected by JS -->
+                    </div>
+                    <div class="bg-white p-4 rounded-xl shadow w-full md:w-48">
+                        <h3 class="font-bold border-b pb-2 mb-2">Find these animals:</h3>
+                        <ul id="act9-wordlist" class="grid grid-cols-2 md:grid-cols-1 gap-2 text-sm font-bold uppercase">
+                            <!-- Words injected by JS -->
+                        </ul>
+                    </div>
+                </div>
+                <div class="mt-8 text-center">
+                    <button id="btn-check-9" onclick="checkAct9()" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-8 rounded-lg shadow transition text-lg">Check Wordsearch</button>
+                </div>
+            </section>
+
+            <!-- Section 10: Likert Scale -->
+            <section id="sec-10" class="activity-section hide">
+                <div class="mb-6 border-b pb-4">
+                    <h2 class="text-2xl font-bold text-blue-800">Activity 10: Self Evaluation</h2>
+                    <p class="text-gray-600">Rate your own learning and experience in this unit.</p>
+                </div>
+                <div class="bg-gray-50 rounded-xl p-6 shadow-inner max-w-4xl mx-auto overflow-x-auto">
+                    <table class="w-full text-left border-collapse min-w-[600px]">
+                        <thead>
+                            <tr class="border-b-2 border-gray-300">
+                                <th class="p-3 w-1/2">Question</th>
+                                <th class="p-3 text-center text-xs">Strongly Disagree</th>
+                                <th class="p-3 text-center text-xs">Disagree</th>
+                                <th class="p-3 text-center text-xs">Neutral</th>
+                                <th class="p-3 text-center text-xs">Agree</th>
+                                <th class="p-3 text-center text-xs">Strongly Agree</th>
+                            </tr>
+                        </thead>
+                        <tbody id="act10-table">
+                            <!-- Rows injected by JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- Results Section -->
+            <section id="sec-results" class="activity-section hide">
+                <div class="text-center mb-8">
+                    <i class="fa-solid fa-trophy text-6xl text-yellow-400 mb-4 drop-shadow-md"></i>
+                    <h2 class="text-4xl font-extrabold text-blue-800">Results & Feedback</h2>
+                    <p class="text-xl text-gray-600 mt-2" id="results-student-info"></p>
+                </div>
+
+                <div class="grid md:grid-cols-2 gap-8 mb-10">
+                    <div class="bg-white p-6 rounded-2xl shadow-lg border border-gray-100 flex flex-col items-center justify-center">
+                        <h3 class="text-xl font-bold mb-4 text-gray-700">Overall Score</h3>
+                        <div class="w-48 h-48 relative">
+                            <canvas id="chart-overall"></canvas>
+                            <div class="absolute inset-0 flex items-center justify-center flex-col">
+                                <span id="results-percent" class="text-3xl font-extrabold text-blue-600">0%</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="bg-white p-6 rounded-2xl shadow-lg border border-gray-100">
+                        <h3 class="text-xl font-bold mb-4 text-gray-700 text-center">Activity Breakdown</h3>
+                        <canvas id="chart-activities"></canvas>
+                    </div>
+                </div>
+
+                <div class="bg-blue-50 border-l-4 border-blue-500 p-6 rounded-r-xl shadow-sm">
+                    <h3 class="text-2xl font-bold text-blue-800 mb-4"><i class="fa-solid fa-lightbulb text-amber-400"></i> Teacher's Recommendations</h3>
+                    <ul id="results-recommendations" class="list-disc pl-6 space-y-3 text-lg text-gray-700 font-medium">
+                        <!-- Recs injected by JS -->
+                    </ul>
+                </div>
+                
+                <div class="mt-8 text-center">
+                    <button onclick="window.print()" class="bg-gray-800 hover:bg-gray-900 text-white font-bold py-3 px-8 rounded-lg shadow transition text-lg">
+                        <i class="fa-solid fa-print"></i> Print Results
+                    </button>
+                </div>
+            </section>
+
+            <!-- Navigation Buttons -->
+            <div id="nav-container" class="mt-10 flex justify-between border-t pt-6">
+                <button id="btn-back" onclick="navigate(-1)" class="bg-gray-200 hover:bg-gray-300 text-gray-800 font-bold py-3 px-6 rounded-lg transition invisible">
+                    <i class="fa-solid fa-arrow-left mr-2"></i> Back
+                </button>
+                <button id="btn-next" onclick="navigate(1)" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-6 rounded-lg transition shadow-lg">
+                    Next Activity <i class="fa-solid fa-arrow-right ml-2"></i>
+                </button>
+            </div>
+
+        </div>
+    </main>
+
+    <script>
+        // --- DATA & CONFIG ---
+        const totalSections = 10;
+        let currentSection = 0;
+        let scores = { a2: 0, a3: 0, a4: 0, a5: 0, a6: 0, a7: 0, a8: 0, a9: 0 };
+        let maxScores = { a2: 23, a3: 10, a4: 6, a5: 7, a6: 7, a7: 1, a8: 8, a9: 10 };
+        let actCompleted = { 1:false, 2:false, 3:false, 4:false, 5:false, 6:false, 7:false, 8:false, 9:false, 10:false };
+
+        // Helper: Generates SVG placeholder URL
+        function getPlaceholder(text, filename) {
+            const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="300" viewBox="0 0 400 300">
+                <rect width="400" height="300" fill="#e2e8f0"/>
+                <text x="50%" y="45%" dominant-baseline="middle" text-anchor="middle" font-family="sans-serif" font-size="24" fill="#64748b" font-weight="bold">${text}</text>
+                <text x="50%" y="60%" dominant-baseline="middle" text-anchor="middle" font-family="sans-serif" font-size="14" fill="#94a3b8">(${filename})</text>
+                <path d="M 150 220 L 200 170 L 220 190 L 260 140 L 300 190 L 300 300 L 100 300 Z" fill="#cbd5e1" opacity="0.5"/>
+            </svg>`;
+            return `data:image/svg+xml;base64,${btoa(svg)}`;
+        }
+
+        // --- ACTIVITY 2 DATA ---
+        const act2Words = [
+            "school", "hospital", "library", "police station", "grocery store", "park", "post office", 
+            "fire station", "bank", "city hall", "gym", "pharmacy", 
+            "restaurant", "playground", "community center", "church", "gas station", "bus station", 
+            "shopping mall", "bakery", "clinic", "hotel", "movie theater"
+        ];
+        let act2CurrentIndex = 0;
+        let act2UserAnswers = new Array(23).fill("");
+        let act2WordChecked = new Array(23).fill(false);
+
+        // --- ACTIVITY 3 DATA ---
+        const act3Words = ["Park", "School", "Hospital", "Bank", "Library", "Museum", "Cinema", "Cafe", "Zoo", "Gym"];
+        let act3Cards = [];
+        let act3Flipped = [];
+        let act3Matched = 0;
+
+        // --- ACTIVITY 4 DATA ---
+        const act4Questions = [
+            { q: "Who moved to a new city?", opts: ["William", "Bill", "The teacher"], ans: "William" },
+            { q: "What is near William's new house?", opts: ["A park", "A school", "A hospital"], ans: "A park" },
+            { q: "What can he see from his window?", opts: ["Trees", "Cars", "Buildings"], ans: "Trees" },
+            { q: "What is next to the supermarket?", opts: ["A bakery", "A library", "A bank"], ans: "A bakery" },
+            { q: "Why did his dad show him the bus stop?", opts: ["To go to school", "To go to the park", "To go home"], ans: "To go to school" },
+            { q: "How does William feel about his new city?", opts: ["Excited", "Sad", "Angry"], ans: "Excited" }
+        ];
+
+        // --- ACTIVITY 5 DATA ---
+        const act5William = [
+            "Hello, Bill! It's William.",
+            "It's great! We finally unpacked.",
+            "Yes, it is very big and busy.",
+            "I saw a huge library and a bakery.",
+            "Yes, it's just past the supermarket.",
+            "There is a bus stop on my street.",
+            "You should! We can go to the park."
+        ];
+        const act5BillCorrect = [
+            "Hi William! How is your new house?",
+            "That's good. Do you like the new city?",
+            "Have you seen any cool places yet?",
+            "Oh, I love bakeries! Is it near your house?",
+            "Awesome. How will you get to school?",
+            "That's convenient. I hope I can visit soon.",
+            "Sounds like a plan. Talk to you later!"
+        ];
+
+        // --- ACTIVITY 8 DATA ---
+        const act8Sentences = [
+            "The bank is next to the park.",
+            "I buy bread at the bakery.",
+            "The hospital is very big.",
+            "We read books in the library.",
+            "The police station is on this street.",
+            "I go to school by bus.",
+            "There is a new restaurant in town.",
+            "We play soccer at the stadium."
+        ];
+
+        // --- ACTIVITY 9 DATA ---
+        const wsWords = ["DOG", "CAT", "BIRD", "FISH", "BEAR", "LION", "TIGER", "HORSE", "MONKEY", "SNAKE"];
+
+        // --- ACTIVITY 10 DATA ---
+        const likertQs = [
+            "I learned new words about places in the community.",
+            "I can spell the new vocabulary words correctly.",
+            "I understand the reading about William's city.",
+            "I can make simple sentences about my community.",
+            "I enjoyed the interactive activities in this worksheet."
+        ];
+
+
+        // --- INITIALIZATION ---
+        function initApp() {
+            // Setup Date constraint to today max
+            document.getElementById('student-date').max = new Date().toISOString().split("T")[0];
+            
+            initAct2();
+            initAct3();
+            initAct4();
+            initAct5();
+            initAct6();
+            initAct7();
+            initAct8();
+            initAct9();
+            initAct10();
+            updateUI();
+        }
+
+        // Utility: Shuffle Array
+        function shuffle(array) {
+            let currentIndex = array.length, randomIndex;
+            while (currentIndex != 0) {
+                randomIndex = Math.floor(Math.random() * currentIndex);
+                currentIndex--;
+                [array[currentIndex], array[randomIndex]] = [array[randomIndex], array[currentIndex]];
+            }
+            return array;
+        }
+
+        // --- TTS ---
+        function speakText(text) {
+            if ('speechSynthesis' in window) {
+                const utterance = new SpeechSynthesisUtterance(text);
+                utterance.lang = 'en-US';
+                utterance.rate = 0.9;
+                window.speechSynthesis.speak(utterance);
+            } else {
+                alert("Sorry, your browser doesn't support text to speech.");
+            }
+        }
+
+        // --- NAVIGATION ---
+        function navigate(dir) {
+            // Basic validation
+            if (currentSection === 0 && dir === 1) {
+                const name = document.getElementById('student-name').value.trim();
+                const date = document.getElementById('student-date').value;
+                if (!name || !date) {
+                    alert("Please enter your name and date to begin.");
+                    return;
+                }
+            }
+
+            document.getElementById(`sec-${currentSection}`).classList.add('hide');
+            currentSection += dir;
+            document.getElementById(`sec-${currentSection}`).classList.remove('hide');
+            
+            updateUI();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function updateUI() {
+            document.getElementById('btn-back').classList.toggle('invisible', currentSection === 0 || currentSection === 'results');
+            const btnNext = document.getElementById('btn-next');
+            if (currentSection === totalSections) {
+                btnNext.classList.add('hide');
+            } else if (currentSection === 'results') {
+                document.getElementById('nav-container').classList.add('hide');
+            } else {
+                btnNext.classList.remove('hide');
+            }
+
+            const pct = currentSection === 'results' ? 100 : Math.round((currentSection / totalSections) * 100);
+            document.getElementById('progress-bar').style.width = pct + '%';
+            document.getElementById('progress-text').innerText = pct + '%';
+        }
+
+        // --- ACTIVITY 1 LOGIC ---
+        function markAct1Complete() {
+            actCompleted[1] = true;
+            document.getElementById('btn-check-1').innerText = "Completed!";
+            document.getElementById('btn-check-1').classList.replace('bg-green-500', 'bg-gray-400');
+            document.getElementById('btn-check-1').disabled = true;
+        }
+
+        // --- ACTIVITY 2 LOGIC ---
+        function initAct2() { updateAct2UI(); }
+        function updateAct2UI() {
+            const index = act2CurrentIndex;
+            const realImgNum = index + 2; // images are 2 to 24
+            document.getElementById('act2-counter').innerText = `Word ${index + 1} of 23`;
+            const img = document.getElementById('act2-img');
+            img.src = `image${realImgNum}.jpg`;
+            img.onerror = () => { img.src = getPlaceholder(`Place ${index+1}`, `image${realImgNum}.jpg`); };
+            
+            const input = document.getElementById('act2-input');
+            input.value = act2UserAnswers[index];
+            const feedback = document.getElementById('act2-feedback');
+            const checkBtn = document.getElementById('act2-check-btn');
+            
+            if (act2WordChecked[index]) {
+                input.disabled = true;
+                input.classList.remove('border-blue-300');
+                if (input.value.toLowerCase().trim() === act2Words[index].toLowerCase()) {
+                    feedback.innerHTML = '<i class="fa-solid fa-check text-green-500"></i> Correct';
+                    input.classList.add('text-green-600', 'border-green-500');
+                    input.classList.remove('text-red-600', 'border-red-500');
+                } else {
+                    feedback.innerHTML = `<i class="fa-solid fa-xmark text-red-500"></i> Incorrect. Answer: ${act2Words[index]}`;
+                    input.classList.add('text-red-600', 'border-red-500');
+                    input.classList.remove('text-green-600', 'border-green-500');
+                }
+                checkBtn.classList.add('hide');
+            } else {
+                input.disabled = false;
+                feedback.innerHTML = '';
+                input.classList.remove('text-green-600', 'border-green-500', 'text-red-600', 'border-red-500');
+                input.classList.add('border-blue-300');
+                checkBtn.classList.remove('hide');
+            }
+        }
+        function act2Next() {
+            if (!act2WordChecked[act2CurrentIndex]) {
+                act2UserAnswers[act2CurrentIndex] = document.getElementById('act2-input').value;
+            }
+            if (act2CurrentIndex < 22) { act2CurrentIndex++; updateAct2UI(); }
+        }
+        function act2Prev() {
+            if (!act2WordChecked[act2CurrentIndex]) {
+                act2UserAnswers[act2CurrentIndex] = document.getElementById('act2-input').value;
+            }
+            if (act2CurrentIndex > 0) { act2CurrentIndex--; updateAct2UI(); }
+        }
+        function checkAct2Word() {
+            if (act2WordChecked[act2CurrentIndex]) return;
+            
+            act2UserAnswers[act2CurrentIndex] = document.getElementById('act2-input').value;
+            act2WordChecked[act2CurrentIndex] = true;
+            
+            let score = 0;
+            for(let i=0; i<23; i++) {
+                if(act2WordChecked[i] && act2UserAnswers[i].toLowerCase().trim() === act2Words[i].toLowerCase()) score++;
+            }
+            scores.a2 = score;
+            
+            if (act2WordChecked.every(v => v === true)) {
+                actCompleted[2] = true;
+            }
+            
+            updateAct2UI();
+        }
+
+        // --- ACTIVITY 3 LOGIC ---
+        function initAct3() {
+            act3Cards = [...act3Words, ...act3Words];
+            shuffle(act3Cards);
+            const grid = document.getElementById('act3-grid');
+            grid.innerHTML = '';
+            act3Cards.forEach((word, i) => {
+                const card = document.createElement('div');
+                card.className = 'relative w-full aspect-[3/4] cursor-pointer perspective-1000 group';
+                card.innerHTML = `
+                    <div id="c-${i}" class="card-flip w-full h-full relative rounded-lg shadow-md border-2 border-blue-200">
+                        <div class="card-front bg-blue-500 flex items-center justify-center rounded-lg">
+                            <i class="fa-solid fa-question text-3xl text-white opacity-50"></i>
+                        </div>
+                        <div class="card-back bg-white flex items-center justify-center rounded-lg p-2 text-center">
+                            <span class="font-bold text-lg md:text-xl text-blue-800 break-words">${word}</span>
+                        </div>
+                    </div>
+                `;
+                card.onclick = () => flipCard(i, word);
+                grid.appendChild(card);
+            });
+        }
+        function flipCard(i, word) {
+            if (actCompleted[3] || act3Flipped.length === 2 || document.getElementById(`c-${i}`).classList.contains('flipped')) return;
+            
+            document.getElementById(`c-${i}`).classList.add('flipped');
+            act3Flipped.push({ i, word });
+            
+            if (act3Flipped.length === 2) {
+                setTimeout(checkMatch, 1000);
+            }
+        }
+        function checkMatch() {
+            const [card1, card2] = act3Flipped;
+            if (card1.word === card2.word) {
+                // Match
+                document.getElementById(`c-${card1.i}`).classList.add('opacity-50');
+                document.getElementById(`c-${card2.i}`).classList.add('opacity-50');
+                act3Matched++;
+                scores.a3 = act3Matched;
+                document.getElementById('act3-score').innerText = act3Matched;
+                if (act3Matched === 10) actCompleted[3] = true;
+            } else {
+                // No match
+                document.getElementById(`c-${card1.i}`).classList.remove('flipped');
+                document.getElementById(`c-${card2.i}`).classList.remove('flipped');
+            }
+            act3Flipped = [];
+        }
+
+        // --- ACTIVITY 4 LOGIC ---
+        function initAct4() {
+            const container = document.getElementById('act4-questions');
+            act4Questions.forEach((q, i) => {
+                const opts = shuffle([...q.opts]);
+                let html = `<div class="bg-white p-4 rounded-lg shadow-sm border border-gray-100" id="q4-${i}">
+                    <p class="font-bold mb-2 text-gray-800">${i+1}. ${q.q}</p>
+                    <div class="space-y-2">`;
+                opts.forEach(opt => {
+                    html += `<label class="flex items-center gap-3 cursor-pointer p-2 rounded hover:bg-gray-50 border border-transparent transition">
+                        <input type="radio" name="act4-q${i}" value="${opt}" class="w-4 h-4 text-blue-600"> <span>${opt}</span>
+                    </label>`;
+                });
+                html += `</div></div>`;
+                container.innerHTML += html;
+            });
+        }
+        function checkAct4() {
+            if (actCompleted[4]) return;
+            let score = 0;
+            act4Questions.forEach((q, i) => {
+                const selected = document.querySelector(`input[name="act4-q${i}"]:checked`);
+                const box = document.getElementById(`q4-${i}`);
+                const inputs = document.querySelectorAll(`input[name="act4-q${i}"]`);
+                inputs.forEach(inp => inp.disabled = true);
+                
+                if (selected && selected.value === q.ans) {
+                    score++;
+                    box.classList.add('border-green-400', 'bg-green-50');
+                } else {
+                    box.classList.add('border-red-400', 'bg-red-50');
+                    const correctText = document.createElement('p');
+                    correctText.className = "text-sm text-green-700 font-bold mt-2";
+                    correctText.innerText = `Correct Answer: ${q.ans}`;
+                    box.appendChild(correctText);
+                }
+            });
+            scores.a4 = score;
+            actCompleted[4] = true;
+            document.getElementById('btn-check-4').classList.add('hide');
+        }
+
+        // --- ACTIVITY 5 LOGIC ---
+        function initAct5() {
+            const container = document.getElementById('act5-conversation');
+            const shuffledBill = shuffle([...act5BillCorrect]);
+            
+            for(let i=0; i<7; i++) {
+                let optionsHtml = `<option value="">-- Select Bill's Answer --</option>`;
+                shuffledBill.forEach(opt => {
+                    optionsHtml += `<option value="${opt.replace(/"/g, '&quot;')}">${opt}</option>`;
+                });
+                
+                container.innerHTML += `
+                    <div class="flex flex-col gap-2 mb-4 p-3 bg-white rounded shadow-sm border border-gray-200" id="conv-box-${i}">
+                        <div class="flex items-start gap-3">
+                            <div class="bg-blue-100 text-blue-800 font-bold p-2 rounded-lg rounded-tl-none w-3/4">
+                                <span class="text-xs text-blue-500 block mb-1">William</span>
+                                ${act5William[i]}
+                            </div>
+                        </div>
+                        <div class="flex items-start gap-3 flex-row-reverse">
+                            <select id="act5-sel-${i}" class="w-3/4 p-2 border-2 border-amber-300 rounded-lg outline-none focus:border-amber-500 text-gray-700 bg-amber-50">
+                                ${optionsHtml}
+                            </select>
+                        </div>
+                    </div>
+                `;
+            }
+        }
+        function checkAct5() {
+            if (actCompleted[5]) return;
+            let score = 0;
+            for(let i=0; i<7; i++) {
+                const sel = document.getElementById(`act5-sel-${i}`);
+                const box = document.getElementById(`conv-box-${i}`);
+                sel.disabled = true;
+                if (sel.value === act5BillCorrect[i]) {
+                    score++;
+                    box.classList.add('border-green-400', 'bg-green-50');
+                    sel.classList.replace('border-amber-300', 'border-green-500');
+                } else {
+                    box.classList.add('border-red-400', 'bg-red-50');
+                    sel.classList.replace('border-amber-300', 'border-red-500');
+                    const cor = document.createElement('div');
+                    cor.className = "text-xs text-green-700 font-bold mt-1 text-right";
+                    cor.innerText = `Correct: ${act5BillCorrect[i]}`;
+                    box.appendChild(cor);
+                }
+            }
+            scores.a5 = score;
+            actCompleted[5] = true;
+            document.getElementById('btn-check-5').classList.add('hide');
+        }
+
+        // --- ACTIVITY 6 LOGIC ---
+        function initAct6() {
+            const container = document.getElementById('act6-container');
+            for(let i=2; i<=8; i++) {
+                container.innerHTML += `
+                    <div class="flex flex-col md:flex-row gap-4 items-center bg-white p-4 rounded-xl shadow-sm border border-gray-200">
+                        <img src="image${i}.jpg" class="w-32 h-32 object-cover rounded shadow" onerror="this.onerror=null; this.src=getPlaceholder('Place ${i-1}', 'image${i}.jpg');">
+                        <div class="w-full">
+                            <label class="block text-sm font-bold text-gray-500 mb-1">Sentence ${i-1}:</label>
+                            <textarea id="act6-txt-${i}" class="w-full border-2 border-gray-300 rounded-lg p-3 outline-none focus:border-blue-500 resize-none h-20 text-lg" placeholder="Write a sentence..."></textarea>
+                        </div>
+                    </div>
+                `;
+            }
+        }
+        function checkAct6() {
+            if (actCompleted[6]) return;
+            let score = 0;
+            for(let i=2; i<=8; i++) {
+                const txt = document.getElementById(`act6-txt-${i}`);
+                txt.disabled = true;
+                const val = txt.value.trim();
+                // A1 Level check: Need at least 3 words to be considered a sentence
+                if (val.split(/\s+/).length >= 3) {
+                    score++;
+                    txt.classList.add('border-green-500', 'bg-green-50');
+                } else {
+                    txt.classList.add('border-yellow-500', 'bg-yellow-50');
+                }
+            }
+            scores.a6 = score;
+            actCompleted[6] = true;
+            document.getElementById('btn-check-6').classList.add('hide');
+        }
+
+        // --- ACTIVITY 7 LOGIC ---
+        let act7Timer = 0;
+        let act7Interval;
+        let puzzleOrder = [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15];
+        let puzzleSelected = -1;
+
+        function initAct7() {
+            clearInterval(act7Interval);
+            act7Timer = 0;
+            document.getElementById('act7-timer').innerText = '0';
+            actCompleted[7] = false;
+            scores.a7 = 0;
+            document.getElementById('act7-success').classList.add('hide');
+            document.getElementById('btn-check-7').classList.remove('hide');
+
+            // Scramble
+            puzzleOrder = shuffle([...puzzleOrder]);
+            renderPuzzle();
+            
+            act7Interval = setInterval(() => {
+                if(!actCompleted[7] && puzzleOrder.some((v,i)=>v!==i)) { // Start timer only if not solved
+                    act7Timer++;
+                    document.getElementById('act7-timer').innerText = act7Timer;
+                }
+            }, 1000);
+        }
+        function renderPuzzle() {
+            const grid = document.getElementById('act7-puzzle');
+            grid.innerHTML = '';
+            
+            // Using a generated placeholder as background if image8 fails
+            const bgImg = `image8.jpg`; 
+            
+            puzzleOrder.forEach((originalIndex, currentIndex) => {
+                const piece = document.createElement('div');
+                piece.className = 'puzzle-piece';
+                piece.style.backgroundImage = `url('${bgImg}'), url('${getPlaceholder("Image to unscramble", "image8.jpg")}')`;
+                
+                const bgPosX = (originalIndex % 4) * 33.33;
+                const bgPosY = Math.floor(originalIndex / 4) * 33.33;
+                piece.style.backgroundPosition = `${bgPosX}% ${bgPosY}%`;
+                
+                if (puzzleSelected === currentIndex) piece.classList.add('selected-piece');
+
+                piece.onclick = () => {
+                    if (actCompleted[7]) return;
+                    if (puzzleSelected === -1) {
+                        puzzleSelected = currentIndex;
+                        renderPuzzle();
+                    } else {
+                        // Swap
+                        const temp = puzzleOrder[puzzleSelected];
+                        puzzleOrder[puzzleSelected] = puzzleOrder[currentIndex];
+                        puzzleOrder[currentIndex] = temp;
+                        puzzleSelected = -1;
+                        renderPuzzle();
+                        checkPuzzleWin();
+                    }
+                };
+                grid.appendChild(piece);
+            });
+        }
+        function checkPuzzleWin() {
+            if (puzzleOrder.every((val, index) => val === index)) {
+                clearInterval(act7Interval);
+                document.getElementById('act7-success').classList.remove('hide');
+                scores.a7 = 1; // Success
+                actCompleted[7] = true;
+            }
+        }
+        function checkAct7() {
+            actCompleted[7] = true;
+            clearInterval(act7Interval);
+            document.getElementById('btn-check-7').classList.add('hide');
+            if(!puzzleOrder.every((val, index) => val === index)){
+                 scores.a7 = 0;
+            }
+        }
+
+        // --- ACTIVITY 8 LOGIC ---
+        let act8Answers = [];
+        function initAct8() {
+            const container = document.getElementById('act8-container');
+            act8Sentences.forEach((sentence, i) => {
+                const words = shuffle(sentence.split(" "));
+                act8Answers[i] = [];
+                
+                container.innerHTML += `
+                    <div class="bg-white p-4 rounded-xl shadow-sm border border-gray-200" id="act8-box-${i}">
+                        <div class="flex justify-between items-center mb-3">
+                            <span class="font-bold text-gray-500">Sentence ${i+1}</span>
+                            <button onclick="speakText('${sentence.replace(/'/g, "\\'")}')" class="text-blue-500 hover:text-blue-700 bg-blue-50 p-2 rounded-full transition"><i class="fa-solid fa-volume-high"></i></button>
+                        </div>
+                        <div class="flex flex-wrap gap-2 mb-4 min-h-[40px] bg-gray-50 p-2 rounded-lg border-2 border-dashed border-gray-300" id="act8-drop-${i}">
+                            <!-- Words go here -->
+                        </div>
+                        <div class="flex flex-wrap gap-2" id="act8-bank-${i}">
+                            ${words.map((w, j) => `<button onclick="moveWord(this, ${i}, '${w.replace(/'/g, "\\'")}')" class="bg-blue-100 hover:bg-blue-200 text-blue-800 font-bold py-1 px-3 rounded shadow-sm">${w}</button>`).join('')}
+                        </div>
+                    </div>
+                `;
+            });
+        }
+        function moveWord(btn, sentenceIndex, word) {
+            if (actCompleted[8]) return;
+            const drop = document.getElementById(`act8-drop-${sentenceIndex}`);
+            const bank = document.getElementById(`act8-bank-${sentenceIndex}`);
+            
+            if (btn.parentElement === bank) {
+                drop.appendChild(btn);
+                act8Answers[sentenceIndex].push(word);
+            } else {
+                bank.appendChild(btn);
+                const idx = act8Answers[sentenceIndex].indexOf(word);
+                if (idx > -1) act8Answers[sentenceIndex].splice(idx, 1);
+            }
+        }
+        function checkAct8() {
+            if (actCompleted[8]) return;
+            let score = 0;
+            act8Sentences.forEach((sentence, i) => {
+                const drop = document.getElementById(`act8-drop-${i}`);
+                const bank = document.getElementById(`act8-bank-${i}`);
+                const buttons = document.querySelectorAll(`#act8-box-${i} button:not(.fa-volume-high)`);
+                buttons.forEach(b => b.disabled = true);
+                
+                const userSent = act8Answers[i].join(" ");
+                if (userSent === sentence) {
+                    score++;
+                    drop.classList.replace('border-gray-300', 'border-green-500');
+                    drop.classList.add('bg-green-50');
+                } else {
+                    drop.classList.replace('border-gray-300', 'border-red-500');
+                    drop.classList.add('bg-red-50');
+                    const cor = document.createElement('div');
+                    cor.className = "text-sm text-green-700 font-bold mt-2";
+                    cor.innerText = `Correct: ${sentence}`;
+                    document.getElementById(`act8-box-${i}`).appendChild(cor);
+                }
+            });
+            scores.a8 = score;
+            actCompleted[8] = true;
+            document.getElementById('btn-check-8').classList.add('hide');
+        }
+
+        // --- ACTIVITY 9 LOGIC ---
+        let wsSelected = new Set();
+        let wsFoundCells = new Set();
+        let wsWordPlacements = [];
+
+        function generateWordSearch() {
+            const size = 12;
+            let grid, placements;
+            let success = false;
+            
+            // Generate until valid layout fits all words (rarely fails on 12x12, but this guarantees it)
+            while (!success) {
+                grid = Array(size).fill(null).map(() => Array(size).fill(''));
+                placements = [];
+                success = true;
+                
+                for (const word of wsWords) {
+                    let placed = false;
+                    let attempts = 0;
+                    while (!placed && attempts < 200) {
+                        attempts++;
+                        // horizontal, vertical, and diagonals (both forward and backward)
+                        const dirs = [[0,1],[0,-1],[1,0],[-1,0],[1,1],[-1,-1],[1,-1],[-1,1]];
+                        const dir = dirs[Math.floor(Math.random() * dirs.length)];
+                        const row = Math.floor(Math.random() * size);
+                        const col = Math.floor(Math.random() * size);
+
+                        const endRow = row + dir[0] * (word.length - 1);
+                        const endCol = col + dir[1] * (word.length - 1);
+
+                        if (endRow >= 0 && endRow < size && endCol >= 0 && endCol < size) {
+                            let canPlace = true;
+                            const cells = [];
+                            for (let i = 0; i < word.length; i++) {
+                                const r = row + dir[0] * i;
+                                const c = col + dir[1] * i;
+                                if (grid[r][c] !== '' && grid[r][c] !== word[i]) {
+                                    canPlace = false;
+                                    break;
+                                }
+                                cells.push(r * size + c);
+                            }
+
+                            if (canPlace) {
+                                for (let i = 0; i < word.length; i++) {
+                                    const r = row + dir[0] * i;
+                                    const c = col + dir[1] * i;
+                                    grid[r][c] = word[i];
+                                }
+                                placements.push({ word, cells, found: false });
+                                placed = true;
+                            }
+                        }
+                    }
+                    if (!placed) {
+                        success = false;
+                        break; 
+                    }
+                }
+            }
+            
+            // Fill empty cells
+            const letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+            for (let r = 0; r < size; r++) {
+                for (let c = 0; c < size; c++) {
+                    if (grid[r][c] === '') {
+                        grid[r][c] = letters.charAt(Math.floor(Math.random() * letters.length));
+                    }
+                }
+            }
+            return { grid, placements };
+        }
+
+        function initAct9() {
+            wsSelected.clear();
+            wsFoundCells.clear();
+            
+            // Generate grid and placements
+            const generated = generateWordSearch();
+            wsWordPlacements = generated.placements;
+
+            // Render grid
+            const gridEl = document.getElementById('act9-grid');
+            gridEl.innerHTML = '';
+            for (let r = 0; r < 12; r++) {
+                for (let c = 0; c < 12; c++) {
+                    const i = r * 12 + c;
+                    const cell = document.createElement('div');
+                    cell.className = 'ws-cell';
+                    cell.innerText = generated.grid[r][c];
+                    cell.dataset.idx = i;
+                    cell.onclick = () => handleWSCellClick(i);
+                    gridEl.appendChild(cell);
+                }
+            }
+
+            // Render word list
+            const listEl = document.getElementById('act9-wordlist');
+            listEl.innerHTML = '';
+            wsWords.forEach(word => {
+                const li = document.createElement('li');
+                li.id = `ws-word-${word}`;
+                li.innerText = word;
+                li.className = 'text-gray-600 transition-all duration-300';
+                listEl.appendChild(li);
+            });
+        }
+
+        function handleWSCellClick(i) {
+            if (actCompleted[9]) return;
+
+            if (wsSelected.has(i)) {
+                wsSelected.delete(i);
+            } else {
+                wsSelected.add(i);
+            }
+
+            checkIfWordSelected();
+            renderWSGrid();
+        }
+
+        function checkIfWordSelected() {
+            for (const wp of wsWordPlacements) {
+                if (!wp.found) {
+                    if (wsSelected.size === wp.cells.length) {
+                        const allMatch = wp.cells.every(c => wsSelected.has(c));
+                        if (allMatch) {
+                            wp.found = true;
+                            wp.cells.forEach(c => wsFoundCells.add(c));
+                            wsSelected.clear(); // Clear selection for next word
+
+                            // Cross out word in list
+                            const li = document.getElementById(`ws-word-${wp.word}`);
+                            if (li) {
+                                li.classList.remove('text-gray-600');
+                                li.classList.add('line-through', 'text-gray-400', 'opacity-60');
+                            }
+                            break; 
+                        }
+                    }
+                }
+            }
+        }
+
+        function renderWSGrid() {
+            const cells = document.querySelectorAll('.ws-cell');
+            cells.forEach((cell, i) => {
+                cell.className = 'ws-cell';
+                cell.style.boxShadow = "0 1px 2px rgba(0,0,0,0.05)";
+                
+                if (wsFoundCells.has(i)) {
+                    cell.classList.add('found');
+                    if (wsSelected.has(i)) {
+                        cell.style.boxShadow = "inset 0 0 0 3px #065f46"; // visual cue for selected found letter
+                    }
+                } else if (wsSelected.has(i)) {
+                    cell.classList.add('selected');
+                }
+            });
+        }
+
+        function checkAct9() {
+            if (actCompleted[9]) return;
+            
+            let foundCount = wsWordPlacements.filter(wp => wp.found).length;
+            scores.a9 = foundCount; // Max 10
+            actCompleted[9] = true;
+            
+            document.getElementById('btn-check-9').classList.add('hide');
+
+            // Reveal missed words in red
+            wsWordPlacements.forEach(wp => {
+                if (!wp.found) {
+                    wp.cells.forEach(c => {
+                        const cell = document.querySelector(`.ws-cell[data-idx="${c}"]`);
+                        if (cell && !wsFoundCells.has(c)) {
+                            cell.style.backgroundColor = '#fca5a5';
+                            cell.style.color = 'white';
+                        }
+                    });
+                }
+            });
+        }
+
+        // --- ACTIVITY 10 LOGIC ---
+        function initAct10() {
+            const tbody = document.getElementById('act10-table');
+            likertQs.forEach((q, i) => {
+                let row = `<tr class="border-b border-gray-200 hover:bg-gray-100"><td class="p-3 text-gray-800 font-medium">${q}</td>`;
+                for(let j=1; j<=5; j++) {
+                    row += `<td class="p-3 text-center"><input type="radio" name="act10-q${i}" value="${j}" class="w-5 h-5 text-blue-600"></td>`;
+                }
+                row += `</tr>`;
+                tbody.innerHTML += row;
+            });
+        }
+
+        // --- SUBMIT & RESULTS ---
+        function submitAll() {
+            const name = document.getElementById('student-name').value.trim() || "Student";
+            const date = document.getElementById('student-date').value || new Date().toLocaleDateString();
+
+            // Auto-check uncompleted activities with 0
+            if(!actCompleted[2]) {
+                if (!act2WordChecked[act2CurrentIndex]) {
+                    act2UserAnswers[act2CurrentIndex] = document.getElementById('act2-input').value;
+                }
+                let a2Score = 0;
+                for(let i=0; i<23; i++) {
+                    act2WordChecked[i] = true;
+                    if(act2UserAnswers[i] && act2UserAnswers[i].toLowerCase().trim() === act2Words[i].toLowerCase()) a2Score++;
+                }
+                scores.a2 = a2Score;
+                actCompleted[2] = true;
+            }
+            if(!actCompleted[4]) checkAct4();
+            if(!actCompleted[5]) checkAct5();
+            if(!actCompleted[6]) checkAct6();
+            if(!actCompleted[7]) checkAct7();
+            if(!actCompleted[8]) checkAct8();
+            if(!actCompleted[9]) checkAct9();
+            
+            // Navigate to results
+            document.querySelector('.activity-section:not(.hide)').classList.add('hide');
+            currentSection = 'results';
+            document.getElementById('sec-results').classList.remove('hide');
+            updateUI();
+
+            document.getElementById('results-student-info').innerText = `Name: ${name} | Date: ${date}`;
+
+            // Calculate overall
+            const earned = scores.a2 + scores.a3 + scores.a4 + scores.a5 + scores.a6 + scores.a7 + scores.a8 + scores.a9;
+            const total = maxScores.a2 + maxScores.a3 + maxScores.a4 + maxScores.a5 + maxScores.a6 + maxScores.a7 + maxScores.a8 + maxScores.a9;
+            const percent = Math.round((earned / total) * 100) || 0;
+            
+            document.getElementById('results-percent').innerText = `${percent}%`;
+
+            // Draw Charts
+            drawCharts(percent);
+            generateRecommendations();
+        }
+
+        function drawCharts(percent) {
+            // Overall Pie
+            const ctxPie = document.getElementById('chart-overall').getContext('2d');
+            new Chart(ctxPie, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Correct', 'Incorrect'],
+                    datasets: [{
+                        data: [percent, 100 - percent],
+                        backgroundColor: ['#3b82f6', '#e2e8f0'],
+                        borderWidth: 0,
+                        cutout: '75%'
+                    }]
+                },
+                options: { responsive: true, plugins: { legend: { display: false } } }
+            });
+
+            // Activities Bar
+            const p2 = Math.round((scores.a2/maxScores.a2)*100);
+            const p3 = Math.round((scores.a3/maxScores.a3)*100);
+            const p4 = Math.round((scores.a4/maxScores.a4)*100);
+            const p5 = Math.round((scores.a5/maxScores.a5)*100);
+            const p6 = Math.round((scores.a6/maxScores.a6)*100);
+            const p7 = Math.round((scores.a7/maxScores.a7)*100);
+            const p8 = Math.round((scores.a8/maxScores.a8)*100);
+            const p9 = Math.round((scores.a9/maxScores.a9)*100);
+
+            const ctxBar = document.getElementById('chart-activities').getContext('2d');
+            new Chart(ctxBar, {
+                type: 'bar',
+                data: {
+                    labels: ['Spelling', 'Memory', 'Reading', 'Listening', 'Writing', 'Puzzle', 'Grammar', 'Search'],
+                    datasets: [{
+                        label: 'Score %',
+                        data: [p2, p3, p4, p5, p6, p7, p8, p9],
+                        backgroundColor: [
+                            '#ef4444', '#f97316', '#f59e0b', '#84cc16', 
+                            '#10b981', '#06b6d4', '#3b82f6', '#8b5cf6'
+                        ],
+                        borderRadius: 4
+                    }]
+                },
+                options: {
+                    scales: { y: { beginAtZero: true, max: 100 } },
+                    plugins: { legend: { display: false } }
+                }
+            });
+        }
+
+        function generateRecommendations() {
+            const recs = [];
+            
+            // 1. Spelling (A2)
+            if (scores.a2 < maxScores.a2 * 0.7) recs.push("Review spelling for community places. Write each missed word 3 times.");
+            else recs.push("Excellent spelling! Try creating a map of your city and labeling the places.");
+            
+            // 2. Memory (A3)
+            if (scores.a3 < 8) recs.push("Play vocabulary matching games online to improve word recall.");
+            else recs.push("Great memory skills! Challenge yourself by adding more words to your vocabulary list.");
+
+            // 3. Reading (A4)
+            if (scores.a4 < 4) recs.push("Practice reading comprehension by reading short A1 texts and answering questions.");
+            else recs.push("Strong reading comprehension! Read a short story about a different city.");
+
+            // 4. Conversation (A5)
+            if (scores.a5 < 5) recs.push("Listen to basic English conversations to understand context better.");
+            else recs.push("You understand conversations well. Try role-playing a dialogue with a friend.");
+
+            // 5. Writing (A6)
+            if (scores.a6 < 5) recs.push("Practice writing simple subject-verb-object sentences in the present tense.");
+            else recs.push("Good sentence building. Next, try connecting your sentences with 'and' or 'because'.");
+
+            // 6. Visual/Puzzle (A7)
+            if (scores.a7 === 0) recs.push("Work on visual recognition by describing images of cities out loud.");
+            
+            // 7. Grammar / Word Order (A8)
+            if (scores.a8 < 6) recs.push("Review sentence structure. Remember: Subject + Verb + Place.");
+            else recs.push("Your grammar is solid! Try writing a paragraph using these sentence structures.");
+
+            // 8. Scanning / Search (A9)
+            if (scores.a9 < 7) recs.push("Practice scanning texts to find specific words faster.");
+            else if (recs.length < 8) recs.push("You have a great eye for finding words quickly.");
+
+            // Fallback to ensure exactly 8 if some didn't trigger
+            const genericRecs = [
+                "Keep reviewing your vocabulary list weekly.",
+                "Try using an English dictionary app for new words.",
+                "Speak English for 5 minutes every day.",
+                "Watch cartoons or videos about cities in English.",
+                "Teach a family member three new words you learned today."
+            ];
+            while (recs.length < 8) {
+                recs.push(genericRecs.pop());
+            }
+
+            const ul = document.getElementById('results-recommendations');
+            ul.innerHTML = '';
+            recs.slice(0, 8).forEach(r => {
+                ul.innerHTML += `<li>${r}</li>`;
+            });
+        }
+
+        // Init on load
+        window.onload = initApp;
+
+    </script>
+</body>
+</html>
